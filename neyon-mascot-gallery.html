@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neyon Mascot Gallery</title>
+  <style>
+    /* ==========================================================================
+       Design Tokens & Base Reset
+       ========================================================================== */
+    :root {
+      --bg-canvas: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --navy: #0A2540;
+      --gold: #D4AF37;
+      --border-subtle: rgba(10, 37, 64, 0.06);
+      --shadow-card: 0 2px 10px rgba(10, 37, 64, 0.04), 0 1px 2px rgba(10, 37, 64, 0.03);
+      --shadow-card-hover: 0 16px 32px rgba(10, 37, 64, 0.10), 0 4px 12px rgba(212, 175, 55, 0.16);
+      --shadow-float: 0 12px 30px rgba(10, 37, 64, 0.15);
+      --radius-card: 16px;
+      --radius-pill: 9999px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--navy);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font-family: inherit;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       Responsive Gallery Grid (16 Square Cards)
+       ========================================================================== */
+    .gallery-shell {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 32px 24px 112px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .gallery-grid.density-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    @media (max-width: 1024px) {
+      .gallery-grid,
+      .gallery-grid.density-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .gallery-shell {
+        padding: 16px 14px 96px;
+      }
+      .gallery-grid,
+      .gallery-grid.density-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+    }
+
+    /* ==========================================================================
+       Square Mascot Card
+       ========================================================================== */
+    .card {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      background-color: var(--bg-card);
+      border-radius: var(--radius-card);
+      border: 1px solid rgba(10, 37, 64, 0.08);
+      box-shadow: var(--shadow-card);
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease), border-color 0.28s var(--ease);
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-card);
+      border: 1.5px solid transparent;
+      pointer-events: none;
+      transition: border-color 0.28s var(--ease);
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .card:hover::after {
+      border-color: rgba(212, 175, 55, 0.6);
+    }
+
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.36s var(--ease);
+      pointer-events: none;
+    }
+
+    .card:hover img {
+      transform: scale(1.05);
+    }
+
+    /* Frosted-Glass Card Overlay Pill (Expand + Download) */
+    .card-actions {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(10, 37, 64, 0.08);
+      box-shadow: 0 6px 18px rgba(10, 37, 64, 0.12);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.24s var(--ease), transform 0.24s var(--ease);
+      z-index: 2;
+    }
+
+    .card:hover .card-actions,
+    .card:focus-within .card-actions {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Touch / Mobile: keep download subtly accessible in the corner */
+    @media (hover: none), (pointer: coarse) {
+      .card-actions {
+        opacity: 0.92;
+        transform: translateY(0);
+        right: 8px;
+        bottom: 8px;
+        padding: 4px;
+      }
+      .card-actions .btn-expand {
+        display: none;
+      }
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      color: var(--navy);
+      transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--navy);
+      color: #FFFFFF;
+      transform: scale(1.06);
+    }
+
+    .icon-btn.accent:hover {
+      background-color: var(--gold);
+      color: var(--navy);
+    }
+
+    /* ==========================================================================
+       Floating Bottom-Center Dock (Download All + Grid Density Toggle)
+       ========================================================================== */
+    .floating-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(10, 37, 64, 0.1);
+      box-shadow: var(--shadow-float);
+      z-index: 40;
+    }
+
+    .dock-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-pill);
+      color: var(--navy);
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .dock-btn svg.dock-icon {
+      width: 19px;
+      height: 19px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .dock-btn:hover {
+      background-color: var(--navy);
+      color: #FFFFFF;
+      transform: translateY(-1px);
+    }
+
+    .dock-btn.primary {
+      background-color: var(--navy);
+      color: var(--gold);
+    }
+
+    .dock-btn.primary:hover {
+      background-color: var(--gold);
+      color: var(--navy);
+    }
+
+    .dock-btn.active {
+      background-color: rgba(10, 37, 64, 0.08);
+    }
+
+    /* Subtle CSS Hover Tooltip */
+    .dock-btn[data-tip]::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 6px 16px rgba(10, 37, 64, 0.2);
+    }
+
+    .dock-btn[data-tip]:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Download All Progress Ring */
+    .progress-ring {
+      position: absolute;
+      inset: 0;
+      width: 44px;
+      height: 44px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .dock-btn.downloading .progress-ring {
+      opacity: 1;
+    }
+
+    .progress-ring circle {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 126;
+      stroke-dashoffset: 126;
+      transition: stroke-dashoffset 0.18s linear;
+    }
+
+    .dock-btn.downloading:hover .progress-ring circle {
+      stroke: var(--navy);
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 22px;
+      background-color: rgba(10, 37, 64, 0.12);
+      margin: 0 2px;
+    }
+
+    @media (max-width: 1024px) {
+      #btnDensity,
+      #dockDivider {
+        display: none;
+      }
+    }
+
+    /* ==========================================================================
+       Minimal Full-Screen Lightbox (Icon-Only)
+       ========================================================================== */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 37, 64, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      z-index: 100;
+    }
+
+    .lightbox.open {
+      display: flex;
+      animation: lbFadeIn 0.22s ease-out;
+    }
+
+    @keyframes lbFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .lightbox-stage {
+      position: relative;
+      width: min(86vw, 760px);
+      height: min(76vh, 760px);
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36);
+      transition: background-color 0.22s ease;
+      overflow: hidden;
+    }
+
+    .lightbox-stage.bg-light {
+      background-color: #FFFFFF;
+    }
+
+    .lightbox-stage.bg-dark {
+      background-color: #0A2540;
+    }
+
+    .lightbox-stage.bg-checker {
+      background-color: #FFFFFF;
+      background-image:
+        linear-gradient(45deg, #E2E8F0 25%, transparent 25%),
+        linear-gradient(-45deg, #E2E8F0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #E2E8F0 75%),
+        linear-gradient(-45deg, transparent 75%, #E2E8F0 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .lb-btn {
+      position: fixed;
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      transition: background-color 0.2s ease, transform 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      z-index: 110;
+    }
+
+    .lb-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .lb-btn:hover {
+      background: #FFFFFF;
+      color: var(--navy);
+      transform: scale(1.06);
+    }
+
+    .lb-btn.gold-hover:hover {
+      background: var(--gold);
+      color: var(--navy);
+      border-color: var(--gold);
+    }
+
+    .lb-prev {
+      left: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .lb-prev:hover {
+      transform: translateY(-50%) scale(1.06);
+    }
+
+    .lb-next {
+      right: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .lb-next:hover {
+      transform: translateY(-50%) scale(1.06);
+    }
+
+    .lb-top-right {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 110;
+    }
+
+    .lb-top-right .lb-btn {
+      position: static;
+    }
+
+    @media (max-width: 640px) {
+      .lightbox {
+        padding: 16px;
+      }
+      .lightbox-stage {
+        width: 92vw;
+        height: 64vh;
+        padding: 20px;
+      }
+      .lb-prev { left: 12px; }
+      .lb-next { right: 12px; }
+      .lb-top-right { top: 16px; right: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 16-Item Minimalist Square Photo Grid -->
+  <main class="gallery-shell">
+    <section class="gallery-grid" id="galleryGrid" aria-label="Neyon Mascot Gallery"></section>
+  </main>
+
+  <!-- Minimal Floating Bottom-Center Dock -->
+  <nav class="floating-dock" aria-label="Gallery Controls">
+    <button
+      type="button"
+      class="dock-btn primary"
+      id="btnDownloadAll"
+      data-tip="Download All (16)"
+      aria-label="Download All 16 Mascot Images"
+    >
+      <svg class="progress-ring" viewBox="0 0 44 44" aria-hidden="true">
+        <circle id="progressCircle" cx="22" cy="22" r="20"></circle>
+      </svg>
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+    </button>
+
+    <div class="dock-divider" id="dockDivider"></div>
+
+    <button
+      type="button"
+      class="dock-btn"
+      id="btnDensity"
+      data-tip="4 / 3 Columns"
+      aria-label="Toggle Grid Density"
+    >
+      <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+    </button>
+  </nav>
+
+  <!-- Minimal Full-Screen Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Mascot Image Preview">
+    <div class="lb-top-right">
+      <button type="button" class="lb-btn" id="btnLbBg" title="Switch Backdrop" aria-label="Switch Backdrop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <path d="M12 3v18"/>
+          <path d="M12 12h9"/>
+          <path d="M3 12h9"/>
+        </svg>
+      </button>
+
+      <button type="button" class="lb-btn gold-hover" id="btnLbDownload" title="Download PNG" aria-label="Download PNG">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+      </button>
+
+      <button type="button" class="lb-btn" id="btnLbClose" title="Close" aria-label="Close Preview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <button type="button" class="lb-btn lb-prev" id="btnLbPrev" title="Previous" aria-label="Previous Image">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+    </button>
+
+    <div class="lightbox-stage bg-light" id="lbStage">
+      <img id="lbImage" src="" alt="" />
+    </div>
+
+    <button type="button" class="lb-btn lb-next" id="btnLbNext" title="Next" aria-label="Next Image">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       16 "Neyon" Mascot Exact Folder Path & Filenames
+       ========================================================================== */
+    const BASE_FOLDER = "images/NEYON COLLECTIONS/";
+
+    const MASCOT_FILENAMES = [
+      "neyon (1).png",
+      "neyon (2).png",
+      "neyon (3).png",
+      "neyon (4).png",
+      "neyon (5).png",
+      "neyon (6).png",
+      "neyon (7).png",
+      "neyon (8).png",
+      "neyon (9).png",
+      "neyon (10).png",
+      "neyon (11).png",
+      "neyon (1).jpg",
+      "neyon (2).jpg",
+      "neyon (3).jpg",
+      "neyon (4).jpg",
+      "neyon (5).jpg"
+    ];
+
+    /* ==========================================================================
+       State & DOM References
+       ========================================================================== */
+    const BG_MODES = ["bg-light", "bg-dark", "bg-checker"];
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 20; // ~125.66
+
+    const state = {
+      lightboxIdx: -1,
+      bgModeIdx: 0,
+      isDensity3: false,
+      isBatchDownloading: false
+    };
+
+    const dom = {
+      grid: document.getElementById("galleryGrid"),
+      btnDownloadAll: document.getElementById("btnDownloadAll"),
+      progressCircle: document.getElementById("progressCircle"),
+      btnDensity: document.getElementById("btnDensity"),
+      lightbox: document.getElementById("lightbox"),
+      lbStage: document.getElementById("lbStage"),
+      lbImage: document.getElementById("lbImage"),
+      btnLbBg: document.getElementById("btnLbBg"),
+      btnLbDownload: document.getElementById("btnLbDownload"),
+      btnLbClose: document.getElementById("btnLbClose"),
+      btnLbPrev: document.getElementById("btnLbPrev"),
+      btnLbNext: document.getElementById("btnLbNext")
+    };
+
+    /* ==========================================================================
+       Inline Geometric SVG Fallback (Rendered Only When Local Folder Is Absent)
+       ========================================================================== */
+    function createMascotPlaceholder(index) {
+      const accents = ["#0A2540", "#D4AF37", "#1E3A8A", "#B45309", "#0F766E", "#4338CA"];
+      const primary = accents[index % accents.length];
+      const secondary = accents[(index + 1) % accents.length];
+      const ring = accents[(index + 2) % accents.length];
+      const rotation = (index * 22.5) % 360;
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+          <defs>
+            <linearGradient id="g${index}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${primary}" stop-opacity="0.14"/>
+              <stop offset="100%" stop-color="${secondary}" stop-opacity="0.22"/>
+            </linearGradient>
+          </defs>
+          <circle cx="200" cy="200" r="144" fill="url(#g${index})"/>
+          <circle cx="200" cy="200" r="118" fill="none" stroke="${ring}" stroke-width="2.5" stroke-dasharray="10 8" opacity="0.45"/>
+          <g transform="rotate(${rotation} 200 200)">
+            <polygon points="200,92 294,254 106,254" fill="none" stroke="${primary}" stroke-width="5" stroke-linejoin="round" opacity="0.78"/>
+            <circle cx="200" cy="200" r="46" fill="${secondary}" opacity="0.88"/>
+            <circle cx="200" cy="200" r="18" fill="#FFFFFF"/>
+          </g>
+        </svg>
+      `.trim();
+
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function getFilename(index) {
+      return MASCOT_FILENAMES[index] || `neyon (${index + 1}).png`;
+    }
+
+    function getAssetUrl(index) {
+      return encodeURI(BASE_FOLDER + getFilename(index));
+    }
+
+    /* ==========================================================================
+       Reliable Download Engine (HTTP/HTTPS Blob + file:// Fallback)
+       ========================================================================== */
+    function triggerLinkDownload(href, filename) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = filename;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    async function downloadAsset(index) {
+      const filename = getFilename(index);
+      const assetUrl = getAssetUrl(index);
+
+      try {
+        const response = await fetch(assetUrl);
+        if (!response.ok) throw new Error("HTTP error");
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        triggerLinkDownload(blobUrl, filename);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+      } catch (err) {
+        triggerLinkDownload(assetUrl, filename);
+      }
+    }
+
+    async function downloadAllAssets() {
+      if (state.isBatchDownloading) return;
+      state.isBatchDownloading = true;
+      dom.btnDownloadAll.classList.add("downloading");
+      dom.progressCircle.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+      dom.progressCircle.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
+
+      const total = MASCOT_FILENAMES.length;
+      for (let i = 0; i < total; i++) {
+        await downloadAsset(i);
+        const progress = (i + 1) / total;
+        dom.progressCircle.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - progress));
+        if (i < total - 1) {
+          await new Promise((r) => setTimeout(r, 240));
+        }
+      }
+
+      setTimeout(() => {
+        dom.btnDownloadAll.classList.remove("downloading");
+        dom.progressCircle.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
+        state.isBatchDownloading = false;
+      }, 450);
+    }
+
+    /* ==========================================================================
+       Render 16-Item Gallery Grid
+       ========================================================================== */
+    function renderGallery() {
+      const fragment = document.createDocumentFragment();
+
+      MASCOT_FILENAMES.forEach((filename, index) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", `Preview ${filename}`);
+
+        const img = document.createElement("img");
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.src = getAssetUrl(index);
+
+        img.addEventListener("error", () => {
+          if (!img.dataset.fallbackApplied) {
+            img.dataset.fallbackApplied = "1";
+            img.src = createMascotPlaceholder(index);
+          }
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
+
+        const expandBtn = document.createElement("button");
+        expandBtn.type = "button";
+        expandBtn.className = "icon-btn btn-expand";
+        expandBtn.title = "Expand";
+        expandBtn.setAttribute("aria-label", "Expand");
+        expandBtn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"/>
+            <polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/>
+            <line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+        `;
+        expandBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openLightbox(index);
+        });
+
+        const downloadBtn = document.createElement("button");
+        downloadBtn.type = "button";
+        downloadBtn.className = "icon-btn accent";
+        downloadBtn.title = "Download";
+        downloadBtn.setAttribute("aria-label", "Download");
+        downloadBtn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        `;
+        downloadBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          downloadAsset(index);
+        });
+
+        actions.appendChild(expandBtn);
+        actions.appendChild(downloadBtn);
+        card.appendChild(img);
+        card.appendChild(actions);
+
+        card.addEventListener("click", () => openLightbox(index));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openLightbox(index);
+          }
+        });
+
+        fragment.appendChild(card);
+      });
+
+      dom.grid.innerHTML = "";
+      dom.grid.appendChild(fragment);
+    }
+
+    /* ==========================================================================
+       Full-Screen Lightbox Controls
+       ========================================================================== */
+    function openLightbox(index) {
+      state.lightboxIdx = index;
+      dom.lbImage.dataset.fallbackApplied = "";
+      dom.lbImage.onerror = () => {
+        if (!dom.lbImage.dataset.fallbackApplied) {
+          dom.lbImage.dataset.fallbackApplied = "1";
+          dom.lbImage.src = createMascotPlaceholder(index);
+        }
+      };
+      dom.lbImage.src = getAssetUrl(index);
+      dom.lightbox.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeLightbox() {
+      dom.lightbox.classList.remove("open");
+      document.body.style.overflow = "";
+      state.lightboxIdx = -1;
+    }
+
+    function stepLightbox(delta) {
+      if (state.lightboxIdx < 0) return;
+      const next = (state.lightboxIdx + delta + MASCOT_FILENAMES.length) % MASCOT_FILENAMES.length;
+      openLightbox(next);
+    }
+
+    function cycleBackdrop() {
+      dom.lbStage.classList.remove(BG_MODES[state.bgModeIdx]);
+      state.bgModeIdx = (state.bgModeIdx + 1) % BG_MODES.length;
+      dom.lbStage.classList.add(BG_MODES[state.bgModeIdx]);
+    }
+
+    /* ==========================================================================
+       Event Wiring
+       ========================================================================== */
+    dom.btnDownloadAll.addEventListener("click", downloadAllAssets);
+
+    dom.btnDensity.addEventListener("click", () => {
+      state.isDensity3 = !state.isDensity3;
+      dom.grid.classList.toggle("density-3", state.isDensity3);
+      dom.btnDensity.classList.toggle("active", state.isDensity3);
+    });
+
+    dom.btnLbBg.addEventListener("click", cycleBackdrop);
+
+    dom.btnLbDownload.addEventListener("click", () => {
+      if (state.lightboxIdx >= 0) downloadAsset(state.lightboxIdx);
+    });
+
+    dom.btnLbClose.addEventListener("click", closeLightbox);
+    dom.btnLbPrev.addEventListener("click", () => stepLightbox(-1));
+    dom.btnLbNext.addEventListener("click", () => stepLightbox(1));
+
+    dom.lightbox.addEventListener("click", (e) => {
+      if (e.target === dom.lightbox) closeLightbox();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!dom.lightbox.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") stepLightbox(-1);
+      if (e.key === "ArrowRight") stepLightbox(1);
+    });
+
+    /* ==========================================================================
+       Initialize
+       ========================================================================== */
+    renderGallery();
+  </script>
+</body>
+</html>
