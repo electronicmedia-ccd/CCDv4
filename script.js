@@ -204,15 +204,20 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
+const DOT_CLICK_PAUSE = 30000;
+
 /* ===========================
    MAIN 16:9 SLIDER
 =========================== */
 let slideIndex = 0;
+let mainSlideTimer = null;
+const MAIN_SLIDE_DELAY = 12000;
 
 const slides = document.querySelectorAll(".slide");
 const dots = document.querySelectorAll(".dot");
 
 function showSlide(index) {
+    if (!slides.length) return;
 
     if (index >= slides.length) {
         slideIndex = 0;
@@ -223,72 +228,63 @@ function showSlide(index) {
     }
 
     slides.forEach((slide, i) => {
-
-        slide.classList.remove("active");
-        slide.classList.remove("previous");
+        slide.classList.remove("active", "previous");
 
         if (i < slideIndex) {
             slide.classList.add("previous");
         }
-
     });
 
     dots.forEach(dot => {
         dot.classList.remove("active");
     });
 
-
     slides[slideIndex].classList.add("active");
-
-    dots[slideIndex].classList.add("active");
+    if (dots[slideIndex]) {
+        dots[slideIndex].classList.add("active");
+    }
 }
 
+function scheduleMainSlide(delay = MAIN_SLIDE_DELAY) {
+    clearTimeout(mainSlideTimer);
+    mainSlideTimer = setTimeout(() => {
+        slideIndex++;
+        showSlide(slideIndex);
+        scheduleMainSlide(MAIN_SLIDE_DELAY);
+    }, delay);
+}
 
 /* Next / Previous */
-
 function changeSlide(direction) {
-
     slideIndex += direction;
-
     showSlide(slideIndex);
+    scheduleMainSlide(MAIN_SLIDE_DELAY);
 }
 
-
-/* Specific slide */
-
+/* Specific slide (dot click: wait 30s, then resume normal cycle) */
 function currentSlide(index) {
-
     slideIndex = index;
-
     showSlide(slideIndex);
+    scheduleMainSlide(DOT_CLICK_PAUSE);
 }
-
-
-/* Automatic Slide */
-
-setInterval(() => {
-
-    slideIndex++;
-
-    showSlide(slideIndex);
-
-}, 12000);
-
 
 /* Initial */
-
 showSlide(slideIndex);
+scheduleMainSlide(MAIN_SLIDE_DELAY);
 
 
 /* ===========================
    PORTRAIT SLIDER (LEFT)
-   =========================== */
+=========================== */
 let portraitIndex = 0;
+let portraitTimer = null;
+const PORTRAIT_DELAY = 7000;
 
 const pSlides = document.querySelectorAll(".p-slide");
 const pDots = document.querySelectorAll(".p-dot");
 
 function showPortrait(index) {
+    if (!pSlides.length) return;
 
     if (index >= pSlides.length) {
         portraitIndex = 0;
@@ -299,150 +295,151 @@ function showPortrait(index) {
     }
 
     pSlides.forEach((slide, i) => {
-
-        slide.classList.remove("active");
-        slide.classList.remove("previous");
+        slide.classList.remove("active", "previous");
 
         if (i < portraitIndex) {
             slide.classList.add("previous");
         }
-
     });
 
     pDots.forEach(dot => {
         dot.classList.remove("active");
     });
 
-
     pSlides[portraitIndex].classList.add("active");
-
-    pDots[portraitIndex].classList.add("active");
+    if (pDots[portraitIndex]) {
+        pDots[portraitIndex].classList.add("active");
+    }
 }
 
+function schedulePortraitSlide(delay = PORTRAIT_DELAY) {
+    clearTimeout(portraitTimer);
+    portraitTimer = setTimeout(() => {
+        portraitIndex++;
+        showPortrait(portraitIndex);
+        schedulePortraitSlide(PORTRAIT_DELAY);
+    }, delay);
+}
 
 /* Next / Previous portrait */
-
 function changePortrait(direction) {
-
     portraitIndex += direction;
-
     showPortrait(portraitIndex);
+    schedulePortraitSlide(PORTRAIT_DELAY);
 }
 
-
-/* Specific portrait */
-
+/* Specific portrait (dot click: wait 30s, then resume normal cycle) */
 function currentPortrait(index) {
-
     portraitIndex = index;
-
     showPortrait(portraitIndex);
+    schedulePortraitSlide(DOT_CLICK_PAUSE);
 }
-
-
-/* Automatic portrait slide */
-
-setInterval(() => {
-
-    portraitIndex++;
-
-    showPortrait(portraitIndex);
-
-}, 7000);
-
 
 /* Initial */
-
 showPortrait(portraitIndex);
+schedulePortraitSlide(PORTRAIT_DELAY);
 
+
+/* ===========================
+   CARD CAROUSEL ENGINE
+=========================== */
 document.addEventListener('DOMContentLoaded', () => {
-  const cards = Array.from(document.querySelectorAll('.card'));
-  const indicatorsContainer = document.getElementById('indicators');
-  const prevBtn = document.getElementById('prevBtn');
-  const nextBtn = document.getElementById('nextBtn');
-  const engine = document.getElementById('carouselEngine');
+    const cards = Array.from(document.querySelectorAll('.card'));
+    const indicatorsContainer = document.getElementById('indicators');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const engine = document.getElementById('carouselEngine');
 
-  let currentIndex = 0;
-  const total = cards.length;
-  const autoPlayInterval = 5000;
-  let autoPlayTimer;
+    if (!cards.length || !indicatorsContainer || !engine) return;
 
-  // Build Pagination Dots
-  cards.forEach((_, idx) => {
-    const dot = document.createElement('div');
-    dot.classList.add('dot-pill');
-    if (idx === 0) dot.classList.add('active');
-    dot.addEventListener('click', () => goTo(idx));
-    indicatorsContainer.appendChild(dot);
-  });
+    let currentIndex = 0;
+    const total = cards.length;
+    const autoPlayInterval = 5000;
+    let autoPlayTimer = null;
 
-  const dots = Array.from(indicatorsContainer.children);
-
-  function updateCarousel() {
-    cards.forEach((card, index) => {
-      card.classList.remove('active', 'prev-card', 'next-card', 'hidden');
-
-      if (index === currentIndex) {
-        card.classList.add('active');
-      } else if (index === (currentIndex - 1 + total) % total) {
-        card.classList.add('prev-card');
-      } else if (index === (currentIndex + 1) % total) {
-        card.classList.add('next-card');
-      } else {
-        card.classList.add('hidden');
-      }
+    // Build Pagination Dots
+    cards.forEach((_, idx) => {
+        const dot = document.createElement('div');
+        dot.classList.add('dot-pill');
+        if (idx === 0) dot.classList.add('active');
+        dot.addEventListener('click', () => goTo(idx, DOT_CLICK_PAUSE));
+        indicatorsContainer.appendChild(dot);
     });
 
-    dots.forEach((dot, index) => {
-      dot.classList.toggle('active', index === currentIndex);
-    });
-  }
+    const dots = Array.from(indicatorsContainer.children);
 
-  function goTo(index) {
-    currentIndex = index;
-    updateCarousel();
-    resetAutoplay();
-  }
+    function updateCarousel() {
+        cards.forEach((card, index) => {
+            card.classList.remove('active', 'prev-card', 'next-card', 'hidden');
 
-  function next() {
-    currentIndex = (currentIndex + 1) % total;
-    updateCarousel();
-  }
+            if (index === currentIndex) {
+                card.classList.add('active');
+            } else if (index === (currentIndex - 1 + total) % total) {
+                card.classList.add('prev-card');
+            } else if (index === (currentIndex + 1) % total) {
+                card.classList.add('next-card');
+            } else {
+                card.classList.add('hidden');
+            }
+        });
 
-  function prev() {
-    currentIndex = (currentIndex - 1 + total) % total;
-    updateCarousel();
-  }
-
-  function startAutoplay() {
-    autoPlayTimer = setInterval(next, autoPlayInterval);
-  }
-
-  function resetAutoplay() {
-    clearInterval(autoPlayTimer);
-    startAutoplay();
-  }
-
-  // Touch & Swipe Support
-  let startX = 0;
-  engine.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
-  engine.addEventListener('touchend', e => {
-    const diffX = startX - e.changedTouches[0].clientX;
-    if (Math.abs(diffX) > 40) {
-      if (diffX > 0) { next(); } else { prev(); }   
-      resetAutoplay();
+        dots.forEach((dot, index) => {
+            dot.classList.toggle('active', index === currentIndex);
+        });
     }
-  }, { passive: true });
 
-  // Navigation Click Handlers
-  nextBtn.addEventListener('click', () => { next(); resetAutoplay(); });
-  prevBtn.addEventListener('click', () => { prev(); resetAutoplay(); });
+    function scheduleNextAutoplay(delay = autoPlayInterval) {
+        clearTimeout(autoPlayTimer);
+        autoPlayTimer = setTimeout(() => {
+            next();
+            scheduleNextAutoplay(autoPlayInterval);
+        }, delay);
+    }
 
-  // Hover Pause Behavior
-  engine.addEventListener('mouseenter', () => clearInterval(autoPlayTimer));
-  engine.addEventListener('mouseleave', startAutoplay);
+    function goTo(index, delay = autoPlayInterval) {
+        currentIndex = index;
+        updateCarousel();
+        scheduleNextAutoplay(delay);
+    }
 
-  // Initialize
-  updateCarousel();
-  startAutoplay();
+    function next() {
+        currentIndex = (currentIndex + 1) % total;
+        updateCarousel();
+    }
+
+    function prev() {
+        currentIndex = (currentIndex - 1 + total) % total;
+        updateCarousel();
+    }
+
+    function startAutoplay() {
+        scheduleNextAutoplay(autoPlayInterval);
+    }
+
+    function resetAutoplay() {
+        scheduleNextAutoplay(autoPlayInterval);
+    }
+
+    // Touch & Swipe Support
+    let startX = 0;
+    engine.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+    engine.addEventListener('touchend', e => {
+        const diffX = startX - e.changedTouches[0].clientX;
+        if (Math.abs(diffX) > 40) {
+            if (diffX > 0) { next(); } else { prev(); }
+            resetAutoplay();
+        }
+    }, { passive: true });
+
+    // Navigation Click Handlers
+    nextBtn?.addEventListener('click', () => { next(); resetAutoplay(); });
+    prevBtn?.addEventListener('click', () => { prev(); resetAutoplay(); });
+
+    // Hover Pause Behavior
+    engine.addEventListener('mouseenter', () => clearTimeout(autoPlayTimer));
+    engine.addEventListener('mouseleave', startAutoplay);
+
+    // Initialize
+    updateCarousel();
+    startAutoplay();
 });
