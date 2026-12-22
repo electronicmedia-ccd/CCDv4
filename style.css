@@ -980,7 +980,7 @@ footer p:last-child {
 .p-dot {
     width: 9px;
     height: 9px;
-    background: rgba(255, 255, 255, 0);
+    background: rgba(255, 255, 255, 0.6);
     border-radius: 50%;
     cursor: pointer;
     transition: 0.3s;
@@ -989,7 +989,7 @@ footer p:last-child {
 .p-dot.active {
     width: 25px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0);
+    background: white;
 }
 
 @keyframes photoSlide {
