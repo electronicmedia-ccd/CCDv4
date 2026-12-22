@@ -47,7 +47,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <div class="gh-form-card" style="width: 100%; max-width: 400px;">
     <div class="gh-form-header" style="text-align: center;">
       <h3>Corporate Communications Admin Login</h3>
-      <p>Manage Home &amp; All 6 Division Pages (<?= strtoupper(getDbMode()) ?>)</p>
     </div>
     <?php if ($oraFallback !== ''): ?>
       <div style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:10px; border-radius:6px; margin-bottom:14px; font-size:12px; text-align:center;">
