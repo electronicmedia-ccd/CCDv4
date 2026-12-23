@@ -7,9 +7,18 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . /var/www/html/
+COPY start.sh /usr/local/bin/start.sh
 
-RUN mkdir -p /var/www/html/images/uploads \
+RUN sed -i 's/\r$//' /usr/local/bin/start.sh \
+    && chmod +x /usr/local/bin/start.sh \
+    && echo "ServerName localhost" > /etc/apache2/conf-available/servername.conf \
+    && a2enconf servername \
+    && mkdir -p /var/www/html/images/uploads /var/www/html/data \
     && chown -R www-data:www-data /var/www/html \
-    && chmod -R 755 /var/www/html
+    && chmod -R 755 /var/www/html \
+    && chmod -R 775 /var/www/html/images/uploads /var/www/html/data
 
+WORKDIR /var/www/html
 EXPOSE 80
+
+CMD ["/usr/local/bin/start.sh"]
